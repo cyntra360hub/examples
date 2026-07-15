@@ -1,0 +1,79 @@
+name: CI
+
+# These examples call out to real LLM providers and CrewAI/LangChain
+# runtimes, so this workflow validates that every example is
+# syntactically correct and its dependencies resolve — not a live
+# end-to-end run (that would need real OpenAI/Anthropic credentials and
+# would be flaky/costly to run on every push). See each folder's README
+# for how to actually run it with your own keys.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile-check every Python example
+        run: |
+          set -e
+          for f in $(find . -name "*.py" -not -path "./.git/*"); do
+            echo "python -m py_compile $f"
+            python -m py_compile "$f"
+          done
+
+  python-deps-resolve:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        example: [langchain-agent, crewai]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Resolve (but don't necessarily install everything) ${{ matrix.example }}'s requirements.txt
+        run: pip install --dry-run -r ${{ matrix.example }}/requirements.txt
+
+  shell-and-yaml-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax check
+        run: |
+          set -e
+          for f in $(find . -name "*.sh" -not -path "./.git/*"); do
+            echo "bash -n $f"
+            bash -n "$f"
+          done
+      - name: YAML syntax check
+        run: |
+          python3 -c "
+          import sys, pathlib
+          import yaml
+          for path in pathlib.Path('.').rglob('*.yml'):
+              if '.git' in path.parts:
+                  continue
+              with open(path) as f:
+                  yaml.safe_load(f)
+              print(f'OK: {path}')
+          "
+
+  node-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax-check every JS example (none yet, kept for future additions)
+        run: |
+          set -e
+          find . -name "*.js" -not -path "./.git/*" -not -path "*/node_modules/*" -print0 \
+            | xargs -0 -r -n1 node --check

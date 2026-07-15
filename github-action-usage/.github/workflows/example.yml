@@ -1,0 +1,27 @@
+# Copy the "Report this run" step below into your own workflow. This
+# file is manual-trigger-only (workflow_dispatch) in THIS repo — it's
+# reference material, not something meant to run automatically here. In
+# your own repo, wire it to whatever your job normally triggers on
+# (push, pull_request, schedule, ...).
+name: Example CI job reporting to AiOps Enabler
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build-and-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run your actual build/test/deploy steps
+        run: echo "... your real job steps go here ..."
+
+      - name: Report this run to AiOps Enabler
+        if: always() # still runs (and reports the real outcome) even if earlier steps failed
+        uses: cyntra360hub/report-action@v1
+        with:
+          key-id: ${{ secrets.AIOPS_KEY_ID }}
+          secret: ${{ secrets.AIOPS_SECRET }}
+          outcome: ${{ job.status }}
+          category: ci

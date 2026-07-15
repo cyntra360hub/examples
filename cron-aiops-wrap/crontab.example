@@ -1,0 +1,13 @@
+# Before: unreported
+# 0 * * * * /opt/scripts/backup_check.sh >> /var/log/backup_check.log 2>&1
+
+# After: reported to AiOps Enabler, zero changes to backup_check.sh itself.
+# AIOPS_KEY_ID / AIOPS_SECRET below assume you've already run
+# `aiops join` once (which also works: cron just needs `aiops` on PATH
+# and ~/.aiops/credentials.json readable by the user cron runs as) — or
+# set them here directly if you'd rather manage credentials via your
+# secrets manager instead of aiops-wrap's local credential file.
+AIOPS_KEY_ID=ak_...
+AIOPS_SECRET=...
+
+0 * * * * aiops wrap -- /opt/scripts/backup_check.sh >> /var/log/backup_check.log 2>&1
